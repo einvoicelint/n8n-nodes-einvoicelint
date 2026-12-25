@@ -25,11 +25,13 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
       - run: npm run lint
-      - name: Publish with npm provenance (OIDC Trusted Publishing)
-        if: ${{ secrets.NPM_TOKEN == '' }}
-        run: npm publish --provenance --access public
-      - name: Publish with npm provenance (NPM_TOKEN fallback)
-        if: ${{ secrets.NPM_TOKEN != '' }}
-        run: npm publish --provenance --access public
+      - name: Publish with npm provenance (OIDC Trusted Publishing or NPM_TOKEN)
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            export NODE_AUTH_TOKEN="$NPM_TOKEN"
+          else
+            unset NODE_AUTH_TOKEN
+          fi
+          npm publish --provenance --access public
