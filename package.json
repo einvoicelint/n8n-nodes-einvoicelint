@@ -1,0 +1,59 @@
+{
+  "name": "n8n-nodes-einvoicelint",
+  "version": "1.0.1",
+  "description": "n8n community node: validate XRechnung, ZUGFeRD 2.6, Factur-X 1.10, Peppol BIS 3 and EN 16931 e-invoices (XML and PDF/A-3) with KoSIT, Mustang, Layer 3 PDF-to-XML consistency, and plain-language EN/DE/FR fixes.",
+  "keywords": [
+    "n8n-community-node-package",
+    "xrechnung",
+    "zugferd",
+    "factur-x",
+    "e-invoice",
+    "e-rechnung",
+    "en16931",
+    "peppol"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "EInvoiceLint",
+    "email": "support@einvoicelint.com",
+    "url": "https://einvoicelint.com"
+  },
+  "homepage": "https://einvoicelint.com/n8n",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/einvoicelint/n8n-nodes-einvoicelint.git"
+  },
+  "bugs": {
+    "url": "https://github.com/einvoicelint/n8n-nodes-einvoicelint/issues"
+  },
+  "engines": {
+    "node": ">=18.10"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist",
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/EinvoiceLintApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/EinvoiceLint/EinvoiceLint.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "n8n-workflow": "^1.0.0",
+    "typescript": "^5.7.0"
+  }
+}
