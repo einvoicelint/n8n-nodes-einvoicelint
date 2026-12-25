@@ -27,12 +27,13 @@
     "url": "https://github.com/einvoicelint/n8n-nodes-einvoicelint/issues"
   },
   "engines": {
-    "node": ">=18.10"
+    "node": ">=20.19"
   },
   "main": "index.js",
   "scripts": {
-    "build": "tsc",
-    "prepublishOnly": "npm run build"
+    "build": "n8n-node build",
+    "lint": "n8n-node lint",
+    "prepublishOnly": "npm run build && npm run lint"
   },
   "files": [
     "dist",
@@ -53,7 +54,9 @@
     "n8n-workflow": "*"
   },
   "devDependencies": {
-    "n8n-workflow": "^1.0.0",
+    "@n8n/node-cli": "^1.7.4",
+    "eslint": "^9.32.0",
+    "n8n-workflow": "^1.100.0",
     "typescript": "^5.7.0"
   }
 }

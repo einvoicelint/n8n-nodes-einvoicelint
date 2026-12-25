@@ -1,10 +1,11 @@
 import type {
   IExecuteFunctions,
+  IHttpRequestOptions,
   INodeExecutionData,
   INodeType,
   INodeTypeDescription,
 } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 type LocalizedText = string | { en?: string; de?: string; fr?: string };
 
@@ -59,39 +60,72 @@ export function simplify(report: ValidationReport, lang: string, baseUrl: string
   };
 }
 
+async function sendAnonymousValidationRequest(
+  helpers: IExecuteFunctions['helpers'],
+  request: IHttpRequestOptions,
+): Promise<ValidationReport> {
+  return (await helpers.httpRequest(request)) as ValidationReport;
+}
+
 export class EinvoiceLint implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'EinvoiceLint',
     name: 'einvoiceLint',
-    icon: 'file:einvoicelint.svg',
+    icon: { light: 'file:einvoicelint.svg', dark: 'file:einvoicelint.svg' },
     group: ['transform'],
     version: 1,
-    subtitle: 'Validate e-invoice',
+    subtitle: '={{$parameter["operation"]}}',
     description: 'Validate XRechnung, ZUGFeRD, Factur-X, Peppol BIS 3 and EN 16931 invoices (XML or PDF/A-3)',
     defaults: { name: 'EinvoiceLint' },
-    inputs: ['main'],
-    outputs: ['main'],
+    inputs: [NodeConnectionTypes.Main],
+    outputs: [NodeConnectionTypes.Main],
     usableAsTool: true,
     credentials: [{ name: 'einvoiceLintApi', required: false }],
     properties: [
+      {
+        displayName: 'Operation',
+        name: 'operation',
+        type: 'options',
+        noDataExpression: true,
+        options: [
+          {
+            name: 'Validate',
+            value: 'validate',
+            description: 'Validate an XRechnung, ZUGFeRD, Factur-X, Peppol BIS 3 or EN 16931 invoice',
+            action: 'Validate an e invoice',
+          },
+        ],
+        default: 'validate',
+      },
       {
         displayName: 'Input Binary Field',
         name: 'binaryPropertyName',
         type: 'string',
         default: 'data',
         required: true,
+        displayOptions: {
+          show: {
+            operation: ['validate'],
+          },
+        },
         description: 'Name of the binary property that holds the XML or PDF invoice',
       },
       {
         displayName: 'Language',
         name: 'language',
         type: 'options',
+        required: true,
         options: [
           { name: 'English', value: 'en' },
-          { name: 'German', value: 'de' },
           { name: 'French', value: 'fr' },
+          { name: 'German', value: 'de' },
         ],
         default: 'en',
+        displayOptions: {
+          show: {
+            operation: ['validate'],
+          },
+        },
         description: 'Language of error titles and fixes',
       },
       {
@@ -99,6 +133,11 @@ export class EinvoiceLint implements INodeType {
         name: 'simplify',
         type: 'boolean',
         default: true,
+        displayOptions: {
+          show: {
+            operation: ['validate'],
+          },
+        },
         description: 'Whether to return a compact result (valid, errors, findings with fix) instead of the full report',
       },
     ],
@@ -121,16 +160,16 @@ export class EinvoiceLint implements INodeType {
         const lang = this.getNodeParameter('language', i) as string;
         const binary = this.helpers.assertBinaryData(i, property);
         const buffer = await this.helpers.getBinaryDataBuffer(i, property);
-        const request = {
-          method: 'POST' as const,
+        const request: IHttpRequestOptions = {
+          method: 'POST',
           url: `${baseUrl}/api/v1/validate`,
           headers: { 'User-Agent': 'n8n-nodes-einvoicelint/1.0.1' },
           body: { filename: binary.fileName || 'invoice.xml', contentBase64: buffer.toString('base64') },
           json: true,
         };
-        const report = (credentials?.apiKey
-          ? await this.helpers.httpRequestWithAuthentication.call(this, 'einvoiceLintApi', request)
-          : await this.helpers.httpRequest(request)) as ValidationReport;
+        const report = credentials?.apiKey
+          ? ((await this.helpers.httpRequestWithAuthentication.call(this, 'einvoiceLintApi', request)) as ValidationReport)
+          : await sendAnonymousValidationRequest(this.helpers, request);
         const json = (this.getNodeParameter('simplify', i) as boolean) ? simplify(report, lang, baseUrl) : report;
         results.push({ json: json as unknown as INodeExecutionData['json'], binary: items[i].binary, pairedItem: { item: i } });
       } catch (error) {

@@ -3,12 +3,15 @@ import type {
   ICredentialTestRequest,
   ICredentialType,
   INodeProperties,
+  Icon,
 } from 'n8n-workflow';
 
 export class EinvoiceLintApi implements ICredentialType {
   name = 'einvoiceLintApi';
 
   displayName = 'EinvoiceLint API';
+
+  icon: Icon = { light: 'file:einvoicelint.svg', dark: 'file:einvoicelint.svg' };
 
   documentationUrl = 'https://einvoicelint.com/#api';
 
